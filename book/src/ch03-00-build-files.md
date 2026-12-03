@@ -37,8 +37,9 @@ Lua that could make it answer differently are not there:
 
 - `print` is gone. A build file has nowhere to write to.
 - `math.random` and `math.randomseed` are gone. A random name would change on every run.
-- `os`, `io`, `require`, `load` and `dofile` are gone. A build file cannot read the clock, the
-  environment or a file, and cannot load another build file's code.
+- `os`, `io`, `load` and `dofile` are gone. A build file cannot read the clock, the
+  environment or a file. `require` answers only `airsstack` itself, so it cannot load another
+  build file's code either.
 
 Calling one of them is an ordinary Lua error, and the build file fails:
 
