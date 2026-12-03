@@ -16,7 +16,9 @@ use crate::common::{evaluate, workspace};
 /// Each `assert` names what leaked; the file stages one alias only if every check passed.
 const SURFACE: &str = r#"
 assert(os == nil and io == nil and coroutine == nil and debug == nil, "standard library leak")
-assert(require == nil and load == nil and dofile == nil and loadfile == nil, "loader leak")
+assert(load == nil and dofile == nil and loadfile == nil, "loader leak")
+assert(type(require) == "function" and require("airsstack") == airsstack, "root-only require")
+assert(pcall(require, "lib") == false, "require reaches past the root")
 assert(print == nil, "stdout leak")
 assert(math.random == nil and math.randomseed == nil, "entropy leak")
 assert(type(math.floor) == "function" and type(string.format) == "function", "pure library missing")

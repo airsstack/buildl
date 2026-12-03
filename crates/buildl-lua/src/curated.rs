@@ -16,6 +16,7 @@
 //! Non-responsibilities: everything else the modules do, which is airsl's, and what a plugin's
 //! environment does with the copies, which `plugin` owns.
 
+use airsl::description::{Function, LuaType, ModuleDescription};
 use airsl::mlua::{self, Lua, Table, Value};
 use airsl::modules::Path;
 use airsl::{HostModule, InstallContext, ModuleName};
@@ -40,6 +41,12 @@ impl<M: HostModule> Recorded<M> {
 impl<M: HostModule> HostModule for Recorded<M> {
     fn name(&self) -> &ModuleName {
         self.0.name()
+    }
+
+    fn describe(&self) -> airsl::Result<ModuleDescription> {
+        // Recording copies the installed table without adding a key, so the
+        // description is the wrapped module's own.
+        self.0.describe()
     }
 
     fn install(&self, lua: &Lua, table: &Table, context: &InstallContext<'_>) -> airsl::Result<()> {
@@ -71,6 +78,66 @@ impl HostModule for CuratedPath {
         self.0.name()
     }
 
+    fn describe(&self) -> airsl::Result<ModuleDescription> {
+        // `install` removes `absolute`, so the description is airsl's own
+        // without it.
+        ModuleDescription::builder("Lexical path manipulation that touches no file.")
+            .function(
+                Function::new("join", "Joins path parts with the path separator.")
+                    .variadic(LuaType::STRING, "The parts to join.")
+                    .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new("dirname", "Returns the directory part of a path.")
+                    .param("path", LuaType::STRING, "The path to read.")
+                    .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new("basename", "Returns the last component of a path.")
+                    .param("path", LuaType::STRING, "The path to read.")
+                    .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new(
+                    "stem",
+                    "Returns the last component of a path without its extension.",
+                )
+                .param("path", LuaType::STRING, "The path to read.")
+                .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new(
+                    "ext",
+                    "Returns the extension of a path, or an empty string when it has none.",
+                )
+                .param("path", LuaType::STRING, "The path to read.")
+                .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new(
+                    "normalize",
+                    "Collapses redundant separators and dot components in a path.",
+                )
+                .param("path", LuaType::STRING, "The path to read.")
+                .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new("relative_to", "Expresses a path relative to a base path.")
+                    .param("path", LuaType::STRING, "The path to express.")
+                    .param("base", LuaType::STRING, "The path to measure it from.")
+                    .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new(
+                    "is_absolute",
+                    "Reports whether a path is absolute on this platform.",
+                )
+                .param("path", LuaType::STRING, "The path to read.")
+                .returns(LuaType::BOOLEAN),
+            )
+            .build()
+    }
+
     fn install(&self, lua: &Lua, table: &Table, context: &InstallContext<'_>) -> airsl::Result<()> {
         self.0.install(lua, table, context)?;
         table
@@ -98,6 +165,16 @@ mod tests {
     impl HostModule for Reader {
         fn name(&self) -> &ModuleName {
             &self.0
+        }
+
+        fn describe(&self) -> airsl::Result<airsl::description::ModuleDescription> {
+            airsl::description::ModuleDescription::builder("Reads back a recorded module.")
+                .field(
+                    "path",
+                    airsl::description::LuaType::TABLE,
+                    "The recorded path module.",
+                )
+                .build()
         }
 
         fn install(
@@ -142,6 +219,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(result, "false function nil");
+    }
+
+    #[test]
+    fn the_recorded_descriptions_match_what_install_sets() {
+        let root = airsl::RootTable::default();
+        airsl::luals::verify(&CuratedPath::default(), &root).unwrap();
+        airsl::luals::verify(&Recorded::new(CuratedPath::default()), &root).unwrap();
     }
 
     #[test]

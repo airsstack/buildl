@@ -21,6 +21,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, TryLockError};
 
+use airsl::description::{Function, LuaType, ModuleDescription};
 use airsl::mlua::{self, Lua, Table, Value};
 use airsl::{HostModule, InstallContext, ModuleName};
 use buildl_core::{
@@ -78,6 +79,87 @@ impl<I: IgnoreRules + Clone + Send + 'static> BuildlModule<I> {
 impl<I: IgnoreRules + Clone + Send + 'static> HostModule for BuildlModule<I> {
     fn name(&self) -> &ModuleName {
         &self.name
+    }
+
+    fn describe(&self) -> airsl::Result<ModuleDescription> {
+        // Every key `install` sets: the declaration primitives, `buildl.use` for the
+        // plugins, and the readers. `install` copies these into airsl's module
+        // table, so the drift check sees the same twelve keys.
+        ModuleDescription::builder("Declares the build file's targets, rules and settings.")
+            .function(
+                Function::new("target", "Declares a build target.")
+                    .param("name", LuaType::STRING, "The target's label.")
+                    .param("options", LuaType::TABLE, "The target's rule and inputs.")
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("test", "Declares a test target.")
+                    .param("name", LuaType::STRING, "The target's label.")
+                    .param("options", LuaType::TABLE, "The target's rule and inputs.")
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("discover", "Declares a discovery target.")
+                    .param("name", LuaType::STRING, "The target's label.")
+                    .param("options", LuaType::TABLE, "The target's rule and inputs.")
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("rule", "Declares a rule.")
+                    .param("name", LuaType::STRING, "The rule's name.")
+                    .param("options", LuaType::TABLE, "The rule's command.")
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("alias", "Declares an alias for a target.")
+                    .param("name", LuaType::STRING, "The alias.")
+                    .param("target", LuaType::STRING, "The target it names.")
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("option", "Declares a setting.")
+                    .param("name", LuaType::STRING, "The setting's name.")
+                    .param("options", LuaType::TABLE, "The setting's default.")
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("subdir", "Declares a subdirectory with its own build file.")
+                    .param(
+                        "path",
+                        LuaType::STRING,
+                        "The directory, relative to this file.",
+                    )
+                    .returns(LuaType::NIL),
+            )
+            .function(
+                Function::new("sources", "Lists the files matching a glob.")
+                    .param(
+                        "pattern",
+                        LuaType::STRING,
+                        "The glob, relative to this file.",
+                    )
+                    .returns(LuaType::array(LuaType::STRING)),
+            )
+            .function(
+                Function::new("folder", "Reports this build file's directory.")
+                    .returns(LuaType::STRING),
+            )
+            .function(
+                Function::new("discovered", "Reads a discovery target's output.")
+                    .param("label", LuaType::STRING, "The discovery target's label.")
+                    .returns(LuaType::optional(LuaType::STRING)),
+            )
+            .function(
+                Function::new("decode_all", "Decodes a stream of JSON values.")
+                    .param("text", LuaType::STRING, "The JSON text to decode.")
+                    .returns(LuaType::TABLE),
+            )
+            .function(
+                Function::new("use", "Loads a plugin's module.")
+                    .param("name", LuaType::STRING, "The plugin's name.")
+                    .returns(LuaType::TABLE),
+            )
+            .build()
     }
 
     fn install(
@@ -461,6 +543,27 @@ mod tests {
 
     fn strings<T>(texts: &[&str]) -> Vec<Written<T>> {
         texts.iter().map(|text| Written::new(*text)).collect()
+    }
+
+    #[test]
+    fn the_description_matches_what_install_sets() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(dir.path()).unwrap();
+        let module = BuildlModule::new(
+            Arc::new(Mutex::new(Staging::new(u64::MAX))),
+            Sources::new(
+                &root,
+                &Directory::root(),
+                DeclarationLimits::default().walk_entries(),
+                &[],
+                NothingIgnored,
+            ),
+            Results::none(),
+            &root,
+            BTreeMap::new(),
+        )
+        .unwrap();
+        airsl::luals::verify(&module, &airsl::RootTable::default()).unwrap();
     }
 
     #[test]
