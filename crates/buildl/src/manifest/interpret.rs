@@ -683,11 +683,11 @@ mod tests {
         let cases = [
             (
                 "[workspace\nout = \"a\"\n",
-                "manifest: buildl.toml:1:11: invalid table header: expected `.`, `]`",
+                "manifest: buildl.toml:1:11: unclosed table, expected `]`",
             ),
             (
                 "# é\n[workspace]\nout = \"a\"\nout = \"b\"\n",
-                "manifest: buildl.toml:4:1: duplicate key `out` in table `workspace`",
+                "manifest: buildl.toml:4:1: duplicate key",
             ),
         ];
         for (text, expected) in cases {

@@ -12,7 +12,7 @@
 
 use core::ops::Range;
 
-use toml_edit::{ImDocument, Item};
+use toml_edit::{Document, Item};
 
 /// The span where the table at `path` is first written: its header when a header opens it, and
 /// otherwise the key that names it, as in `remote.url = …` or `remote = { … }`, or the first
@@ -20,7 +20,7 @@ use toml_edit::{ImDocument, Item};
 ///
 /// `None` when the text is not a document, no table is at `path`, or `path` is empty.
 pub(crate) fn table_written_at(text: &str, path: &[&str]) -> Option<Range<usize>> {
-    let document = ImDocument::parse(text).ok()?;
+    let document = Document::parse(text).ok()?;
     let (last, parents) = path.split_last()?;
     let mut table = document.as_table() as &dyn toml_edit::TableLike;
     for name in parents {
