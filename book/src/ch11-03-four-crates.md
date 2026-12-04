@@ -84,7 +84,7 @@ computation is not the implementation of a port, so the core may use one directl
 | `thiserror` | `rayon`, `tempfile`, `walkdir`, `globset` |
 | `sha2` | any other buildl crate |
 
-The table is the rule. `crates/buildl-core/clippy.toml` spells it out: 130 entries across
+The table is the rule. `crates/buildl-core/clippy.toml` spells it out: 129 entries across
 `disallowed-methods`, `disallowed-types` and `disallowed-macros`, split into nine families:
 
 | Family | Entries | Note |
@@ -92,14 +92,14 @@ The table is the rule. `crates/buildl-core/clippy.toml` spells it out: 130 entri
 | the filesystem | 41 | counting the nine `Path` methods that reach it |
 | the environment | 23 | including the compile-time reads and the two `PATH`-format helpers |
 | threads | 20 | |
-| processes | 15 | |
+| processes | 14 | `std::process::ExitCode` is unbanned: rustc's generated test harness names it through libtest's re-export, which clippy 1.100 flags with a spanless error on every test target (see the decision record) |
 | the platform filesystem extensions | 13 | |
 | the standard streams | 10 | including the print macros |
 | the clock | 3 | |
 | the network | 3 | |
 | floating-point numbers | 2 | not an I/O surface at all |
 
-The nine counts add up to the 130, so the families cover the whole file. A float is banned
+The nine counts add up to the 129, so the families cover the whole file. A float is banned
 because a non-finite one is written to JSON as `null`, so a value could reach an action key that
 differs from the value it was computed from ([Determinism Rules](ch11-05-determinism-rules.md),
 rule 2). `cargo make guard-core-purity` checks that every entry still names something real, that

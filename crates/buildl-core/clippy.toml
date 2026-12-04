@@ -122,7 +122,6 @@ disallowed-types = [
     { path = "std::process::Stdio", reason = "running a process is the Exec port's; buildl-core only describes actions" },
     { path = "std::process::ExitStatus", reason = "running a process is the Exec port's; buildl-core only describes actions" },
     { path = "std::process::ExitStatusError", reason = "running a process is the Exec port's; buildl-core only describes actions" },
-    { path = "std::process::ExitCode", reason = "running a process is the Exec port's; buildl-core only describes actions" },
     { path = "std::thread::Scope", reason = "scheduling is the executor adapter's; core logic is single-threaded and pure" },
     { path = "std::thread::ScopedJoinHandle", reason = "scheduling is the executor adapter's; core logic is single-threaded and pure" },
     { path = "std::thread::JoinHandle", reason = "scheduling is the executor adapter's; core logic is single-threaded and pure" },
