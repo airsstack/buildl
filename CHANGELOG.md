@@ -5,6 +5,25 @@ Notable changes to this workspace, newest first. The format follows
 [SemVer](https://semver.org/) — with the caveat that for a `0.1.z` version the *middle* number is
 the slot Cargo treats as breaking, so a compatible change ships as a `z` bump.
 
+## 0.3.1 — 2026-12-04
+
+It publishes `buildl-core`, `buildl-lua`, `buildl` and `buildl-cli` at 0.3.1, and `buildl-cargo` at
+0.1.3 so `cargo buildl` runs the 0.3.1 engine. No public type changes: the bumps carry
+dependency upgrades and their fallout. The `rust` and `c` plugins are unchanged; `cargo buildl
+init` still pins `plugin-rust-v0.2.1`.
+
+### Changed
+
+- **`buildl-lua`**: on airsl 0.3. Every host module describes itself, as airsl 0.3 requires, and
+  the descriptions are locked by `luals::verify` tests. The engine builds on a sealed grant set,
+  now that `GrantSet::declared` holds every host-access member; `require` answers only the root
+  table, and a denied `require` classifies as a refusal.
+- **`buildl`**: manifests parse with toml 1 and `toml_edit` 0.25. Two parser-wording expectations
+  move to the 1.x texts at the same positions.
+- **`buildl-core`**: the `std::process::ExitCode` purity ban is gone. rustc's generated test
+  harness names it through libtest's re-export, which clippy 1.100 flags with a spanless error on
+  every test target; the other 14 process bans stay.
+
 ## buildl-cargo 0.1.2 and the rust plugin 0.2.1 — 2026-11-11
 
 It publishes `buildl-cargo` at 0.1.2 and tags the `rust` plugin `plugin-rust-v0.2.1`. No other
