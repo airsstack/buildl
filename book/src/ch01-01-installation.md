@@ -14,7 +14,7 @@ terminal so the change takes effect, then check it worked:
 
 ```console
 $ buildl --version
-buildl 0.3.0
+buildl 0.3.1
 ```
 
 `buildl --help` lists every command. If you would rather the installer left your `PATH` alone, set
