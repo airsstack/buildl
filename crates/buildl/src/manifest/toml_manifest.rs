@@ -740,7 +740,7 @@ path = "plugins/ourgo"
             ),
             (
                 "[declaration]\ninstructions = 99999999999999999999\n",
-                "manifest: buildl.toml:2:16: number too large to fit in target type",
+                "manifest: buildl.toml:2:16: invalid type: integer `99999999999999999999` as i128, expected i64",
             ),
         ];
         for (text, expected) in cases {

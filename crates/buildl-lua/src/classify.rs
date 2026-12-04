@@ -24,7 +24,7 @@ pub(crate) fn classify(error: &airsl::Error) -> EvaluationFailure {
         airsl::Error::Lua { source, .. } => {
             if matches!(
                 source.downcast_ref::<airsl::Error>(),
-                Some(airsl::Error::Denied { .. })
+                Some(airsl::Error::Denied { .. } | airsl::Error::RequireDenied { .. })
             ) {
                 EvaluationFailure::Refused
             } else if matches!(**source, mlua::Error::SyntaxError { .. }) {
@@ -46,8 +46,8 @@ mod tests {
 
     use airsl::modules::Glob;
     use airsl::{
-        Engine, InstructionLimit, LanguageSurface, MemoryLimit, ModuleSet, Policy, ResourceLimits,
-        Script,
+        Engine, GrantSet, InstructionLimit, LanguageSurface, MemoryLimit, ModuleSet, Policy,
+        ResourceLimits, Script,
     };
     use buildl_core::{EvaluationFailure, EvaluationLimit};
 
@@ -61,6 +61,7 @@ mod tests {
             .policy(
                 Policy::confined()
                     .with_language(LanguageSurface::Minimal)
+                    .with_grants(GrantSet::sealed())
                     .with_limits(ResourceLimits::new(
                         Some(MemoryLimit::mebibytes(16)),
                         Some(InstructionLimit::count(1_000_000)),
@@ -103,6 +104,14 @@ mod tests {
     fn a_denied_operation_is_a_refusal() {
         assert_eq!(
             failure_of("airsstack.glob.walk('/', '*')"),
+            EvaluationFailure::Refused
+        );
+    }
+
+    #[test]
+    fn a_denied_require_is_a_refusal() {
+        assert_eq!(
+            failure_of("return require('lib')"),
             EvaluationFailure::Refused
         );
     }

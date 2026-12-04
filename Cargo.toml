@@ -22,11 +22,11 @@ authors      = ["rstlix0x0 <rstlix.dev@gmail.com>"]
 [workspace.dependencies]
 # The embedded Lua runtime buildl declares its build files on. A dependency of the
 # `buildl-lua` crate ONLY — no other crate may know Lua exists, so an airsl
-# upgrade's blast radius stays one crate deep. The floor is the 0.1.x release the
-# adapter is tested against, and the requirement accepts any newer 0.1.x; airsl 0.1
+# upgrade's blast radius stays one crate deep. The floor is the 0.3.x release the
+# adapter is tested against, and the requirement accepts any newer 0.3.x; airsl 0.3
 # requires rustc 1.94, which sets this workspace's rust-version. Pulls in mlua/lua54
 # vendored transitively, so a C compiler is required to build this workspace.
-airsl      = "0.1.4"
+airsl      = "0.3.1"
 # Serialization for every phase handoff (Vec<Declaration> → TargetGraph → Plan →
 # Vec<ActionOutcome>) and the durable stores. NOTE: all JSON output must leave
 # through the one canonical sorted-key serializer
@@ -41,21 +41,24 @@ thiserror  = "2.0.18"
 # over blake3 for REAPI compatibility (decision record, book/src/ch11-06-decision-records.md); the
 # stat cache makes hashing rare on warm builds anyway. A dependency of
 # `buildl-core` only: an adapter that hashes a file streams it through the core's
-# `Hasher`, so every digest in the workspace comes from one implementation.
-sha2       = "0.10"
+# `Hasher`, so every digest in the workspace comes from one implementation. Held on
+# 0.11 because airsl depends on 0.11: a second `sha2` tree would fail cargo-deny's
+# duplicate-version check.
+sha2       = "0.11"
 # Parallel file hashing in the Plan phase. Confined to the `Digester` adapter in
 # `buildl` (book/src/ch11-06-decision-records.md) so the executor's plain-threads
 # model stays singular.
 rayon      = "1.12.0"
 # buildl.toml (the ceiling) parsing in the `Manifest` adapter. Read-only, like
-# airsl's extension manifests: the `display` (serialization) default feature is dropped.
-# Held on 0.8 because airsl depends on 0.8: a second `toml` tree would fail
-# cargo-deny's duplicate-version check.
-toml       = { version = "0.8.23", default-features = false, features = ["parse"] }
+# airsl's extension manifests: the `display` (serialization) default feature is dropped, and
+# `serde` is named because `parse` alone no longer implies deserialization. Held on 1.x
+# because airsl depends on 1.x: a second `toml` tree would fail cargo-deny's
+# duplicate-version check.
+toml       = { version = "1.0", default-features = false, features = ["parse", "serde", "std"] }
 # The places in `buildl.toml` that `toml` cannot report: where a table is first written, even when
-# only a dotted key or a sub-table header implies it. Read-only, with `parse` alone. Held on the
-# 0.22 that `toml` 0.8 already pulls in, so the tree gains no second copy.
-toml_edit  = { version = "0.22.27", default-features = false, features = ["parse"] }
+# only a dotted key or a sub-table header implies it. Read-only, with `parse` alone. airsl no
+# longer pulls a `toml_edit` of its own in, so this is the tree's only copy.
+toml_edit  = { version = "0.25", default-features = false, features = ["parse"] }
 # Source globbing for `b.sources()` — the declaration phase's only filesystem
 # read; results are sorted host-side so declaration is deterministic regardless
 # of filesystem order (book/src/appendix-03-lua-api.md).

@@ -1,11 +1,11 @@
 //! The airsl engine one build file is evaluated on.
 //!
 //! Its own file because the engine's configuration is the declaration phase's sandbox, and it is
-//! stated once, here. The language surface is airsl's minimal one (no `os`, no `coroutine`, no
-//! `require`), the engine holds no grant of any kind, and the host modules are a curated set:
-//! `json`, `path` without `absolute`, `regex`, `hash` and `glob`, then `buildl`. With no grant,
-//! `glob.walk` is refused; `buildl.sources` is the only filesystem read. Each curated module is
-//! recorded as it installs, for the plugins a build file uses.
+//! stated once, here. The language surface is airsl's minimal one (no `os`, no `coroutine`), the
+//! engine holds no grant of any kind — so its `require` answers only the root table — and the host
+//! modules are a curated set: `json`, `path` without `absolute`, `regex`, `hash` and `glob`, then
+//! `buildl`. With no grant, `glob.walk` is refused; `buildl.sources` is the only filesystem read.
+//! Each curated module is recorded as it installs, for the plugins a build file uses.
 //!
 //! Responsibilities: [`build`].
 //!
@@ -38,7 +38,7 @@ pub(crate) fn build<I: IgnoreRules + Clone + Send + 'static>(
     modules.insert(Box::new(buildl))?;
     let policy = Policy::confined()
         .with_language(LanguageSurface::Minimal)
-        .with_grants(GrantSet::declared())
+        .with_grants(GrantSet::sealed())
         .with_limits(limits.resource_limits());
     Engine::builder().policy(policy).stdlib(modules).build()
 }
@@ -109,12 +109,37 @@ mod tests {
         let (_dir, engine) = engine();
         let found = eval(
             &engine,
-            "return table.concat({ type(os), type(io), type(coroutine), type(require), \
+            "return table.concat({ type(os), type(io), type(coroutine), \
              type(load), type(dofile), type(debug), type(print), type(math.random), \
              type(airsstack.path.absolute) }, ',')",
         )
         .unwrap();
-        assert_eq!(found, "nil,nil,nil,nil,nil,nil,nil,nil,nil,nil");
+        assert_eq!(found, "nil,nil,nil,nil,nil,nil,nil,nil,nil");
+    }
+
+    #[test]
+    fn require_answers_only_the_root_table() {
+        let (_dir, engine) = engine();
+        assert_eq!(eval(&engine, "return type(require)").unwrap(), "function");
+        assert_eq!(
+            eval(
+                &engine,
+                "return tostring(rawequal(require('airsstack'), airsstack))"
+            )
+            .unwrap(),
+            "true"
+        );
+        let denied = eval(&engine, "return require('lib')").unwrap_err();
+        let refused = match &denied {
+            airsl::Error::Lua { source, .. } => {
+                matches!(
+                    source.downcast_ref::<airsl::Error>(),
+                    Some(airsl::Error::RequireDenied { .. })
+                )
+            }
+            _ => false,
+        };
+        assert!(refused, "{denied}");
     }
 
     #[test]
