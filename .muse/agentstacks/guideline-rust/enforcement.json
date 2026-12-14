@@ -1,0 +1,7 @@
+{
+  "stack": "rust",
+  "detect": ["Cargo.toml"],
+  "match": ["**/*.rs", "**/Cargo.toml"],
+  "skill": "/guideline-rust-guidelines",
+  "phase": ["code", "design"]
+}

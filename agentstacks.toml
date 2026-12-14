@@ -1,0 +1,26 @@
+api = 1
+
+[tools.claude]
+git = "https://github.com/airsstack/agentstacks"
+tag = "ext-claude-v1.1.0"
+subdir = "extensions/claude"
+
+[tools.musecode]
+git = "https://github.com/airsstack/agentstacks"
+tag = "ext-musecode-v1.1.0"
+subdir = "extensions/musecode"
+
+[packs.core]
+git = "https://github.com/airsstack/agentstacks"
+tag = "packs-core-v1.0.2"
+subdir = "packs/core"
+
+[packs.guideline-rust]
+git = "https://github.com/airsstack/agentstacks"
+tag = "packs-guideline-rust-v1.0.0"
+subdir = "packs/guideline-rust"
+
+[packs.sdlc]
+git = "https://github.com/airsstack/agentstacks"
+tag = "packs-sdlc-v1.1.1"
+subdir = "packs/sdlc"
