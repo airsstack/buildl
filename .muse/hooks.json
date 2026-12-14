@@ -1,0 +1,91 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".muse/agentstacks/runtime.lua\" \"core.scripts.handoff_check_hook\" \"1\" \"neutral\"' # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write"
+      },
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".muse/agentstacks/runtime.lua\" \"core.scripts.comm_check_hook\" \"1\" \"neutral\"' # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-write\" \"${TMPDIR:-/tmp}\" \"--allow-env\" \"HOME\" \"--allow-env\" \"TMPDIR\" \"--allow-env\" \"AIRSSTACK_HOME\" \".muse/agentstacks/runtime.lua\" \"core.hooks.enforce\" \"0\" \"neutral\" \".muse/agentstacks/core\"' # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "Read|Edit|Write"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"additionalContext\":\"Reminder: run /core-snapshot-load for the current git branch to rehydrate relevant project memory before starting work.\",\"hookEventName\":\"SessionStart\"}}' # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|clear"
+      },
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"${TMPDIR:-/tmp}\" \"--allow-write\" \"${TMPDIR:-/tmp}\" \"--allow-env\" \"TMPDIR\" \".muse/agentstacks/runtime.lua\" \"core.hooks.rearm\" \"0\" \"neutral\"' # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "compact"
+      },
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \".agents/skills/core-discuss\" \".muse/agentstacks/runtime.lua\" \"core.scripts.style\" \"0\" \"neutral\" \".agents/skills/core-discuss/references/protocol.md\"' # agentstacks",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \".muse/agentstacks/runtime.lua\" \"sdlc.scripts.attention\" \"0\" \"neutral\" \"/sdlc-status\"' # agentstacks",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".muse/agentstacks/runtime.lua\" \"core.scripts.comm_check_hook\" \"1\" \"neutral\"' # agentstacks",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c '\"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \".agents/skills/core-discuss\" \".muse/agentstacks/runtime.lua\" \"core.scripts.style\" \"0\" \"neutral\" \".agents/skills/core-discuss/references/protocol.md\" \"true\"' # agentstacks",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

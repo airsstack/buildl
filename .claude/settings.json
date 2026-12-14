@@ -2,5 +2,130 @@
   "attribution": {
     "commit": "",
     "pr": ""
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.handoff_check_hook\" \"1\" \"neutral\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.comm_check_hook\" \"1\" \"neutral\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "Write"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-write\" \"${TMPDIR:-/tmp}\" \"--allow-env\" \"HOME\" \"--allow-env\" \"TMPDIR\" \"--allow-env\" \"AIRSSTACK_HOME\" \".claude/agentstacks/runtime.lua\" \"core.hooks.enforce\" \"0\" \"neutral\" \".claude/agentstacks/core\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "Read|Edit|Write"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.handoff_check_hook\" \"1\" \"native\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "^SubagentHandback$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.comm_check_hook\" \"1\" \"native\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "^SubagentHandback$"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"additionalContext\":\"Reminder: run /core-snapshot-load for the current git branch to rehydrate relevant project memory before starting work.\",\"hookEventName\":\"SessionStart\"}}' # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|clear"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"${TMPDIR:-/tmp}\" \"--allow-write\" \"${TMPDIR:-/tmp}\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.hooks.rearm\" \"0\" \"neutral\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "compact"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \".claude/skills/core-discuss\" \".claude/agentstacks/runtime.lua\" \"core.scripts.style\" \"0\" \"neutral\" \".claude/skills/core-discuss/references/protocol.md\" # agentstacks",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \".claude/agentstacks/runtime.lua\" \"sdlc.scripts.attention\" \"0\" \"neutral\" \"/sdlc-status\" # agentstacks",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.handoff_check_hook\" \"1\" \"neutral\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "core-coder|core-explorer|core-reviewer"
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.comm_check_hook\" \"1\" \"neutral\" # agentstacks",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \"/\" \"--allow-env\" \"HOME\" \"--allow-env\" \"TMPDIR\" \".claude/agentstacks/runtime.lua\" \"core.scripts.handoff_check_hook\" \"1\" \"neutral\" # agentstacks",
+            "type": "command"
+          }
+        ],
+        "matcher": "sdlc-task-briefer|sdlc-chain-reader|sdlc-artifact-reviewer"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && \"airsl\" \"run\" \"--fail-open\" \"--policy\" \"confined\" \"--allow-read\" \".claude/skills/core-discuss\" \".claude/agentstacks/runtime.lua\" \"core.scripts.style\" \"0\" \"neutral\" \".claude/skills/core-discuss/references/protocol.md\" \"true\" # agentstacks",
+            "type": "command"
+          }
+        ]
+      }
+    ]
   }
 }
