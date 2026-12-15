@@ -5,7 +5,7 @@ out    = "out"
 config = 1
 
 [ceiling]
-proc.run    = ["sh", "rustc"]
+proc.run    = ["sh", "rustc", "cat", "tar", "cargo", "airsl"]
 env.read    = ["HOME", "PATH"]
 env.unkeyed = ["HOME", "PATH"]
 fs.read     = ["."]
