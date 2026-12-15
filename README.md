@@ -46,7 +46,7 @@ buildl runs on Linux and macOS.
 curl -LsSf https://airsstack.github.io/buildl/install.sh | sh                  # prebuilt, latest release
 cargo install --locked buildl-cli                                              # from crates.io
 cargo install --git https://github.com/airsstack/buildl buildl-cli --locked   # from GitHub
-cargo make install                                                            # from a checkout
+cargo install --path crates/buildl-cli --locked --force                       # from a checkout
 ```
 
 The first line installs a prebuilt `buildl` into `~/.local/bin`. The others build it with Cargo.
@@ -97,13 +97,36 @@ buildl builds and tests this repository with the release `.buildl-version` names
 ```sh
 curl -LsSf https://airsstack.github.io/buildl/install.sh | BUILDL_VERSION="$(cat .buildl-version)" sh
 export PATH="$HOME/.local/bin:$PATH"   # the installer changes PATH only for new shells
+cargo install --locked airsl-cli       # the gate's Lua checks run under `airsl run`
 buildl plugins fetch
 buildl build
 buildl test
 ```
 
-`cargo make dod` stays the gate. See [buildl builds
+`out/` then holds the two release binaries and `buildl-<version>-<platform>.tar.gz`
+packing them. `buildl test` is the gate, locally and in CI. See [buildl builds
 buildl](https://airsstack.github.io/buildl/ch11-07-testing-layers.html#buildl-builds-buildl).
+
+## Development
+
+Everything else is a plain command. There is no task runner; the repository had one
+(`cargo-make`), and `build.lua` plus this table replaced it.
+
+| Task | Command |
+|---|---|
+| gate, one crate | the five gate commands with `-p <crate>` instead of `--workspace` |
+| rewrite formatting | `cargo fmt --all` |
+| apply clippy's fixes | `cargo clippy --workspace --all-targets --all-features --fix --allow-dirty` |
+| supply chain | `cargo deny check -D unused-wrapper` |
+| examples | `sh examples/check-all.sh` |
+| plugins' Lua tests | `sh plugins/check.sh` |
+| skills | `sh skills/check.sh` |
+| marketplace, by hand | `claude plugin validate --strict .` |
+| regenerate REAPI code | `cargo run --locked --manifest-path tools/reapi-codegen/Cargo.toml` |
+| publish dry-run | `cargo publish --dry-run --workspace` |
+| install from a checkout | `cargo install --path crates/buildl-cli --locked --force` |
+| serve the book | `mdbook serve book --open` (needs mdBook 0.4.52 and mdbook-mermaid 0.16.2) |
+| build the book | `mdbook build book` (same versions; keep in step with CI and `pages.yml`) |
 
 ## Crates
 

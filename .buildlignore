@@ -2,7 +2,9 @@
 !/Cargo.toml
 !/Cargo.lock
 !/rust-toolchain.toml
+!/.buildl-version
 !/crates/
+!/scripts/
 .DS_*
 *.rs.bk
 mutants.out*/

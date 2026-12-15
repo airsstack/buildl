@@ -1,4 +1,4 @@
--- Finds the lua blocks of a Markdown text that `cargo make skills` checks with `buildl check`.
+-- Finds the lua blocks of a Markdown text that `sh skills/check.sh` checks with `buildl check`.
 -- A block is checked when its opening fence's info string is exactly `lua`; `lua no-check`
 -- and every other language are left out.
 local M = {}

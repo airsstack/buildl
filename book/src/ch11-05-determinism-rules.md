@@ -32,7 +32,7 @@ value after `serde_json` has turned it into a tree, so it catches every finite f
 dependency's `Serialize` might slip in. It cannot catch a non-finite one: `serde_json` has already
 turned `NaN` and the infinities into `null`, which looks exactly like a real `null`. The real
 guarantee is the ban on `f32` and `f64` in `crates/buildl-core/clippy.toml`, asserted by
-`cargo make guard-core-purity`. The walk is the second line, not the first.
+`buildl test //:guard-core-purity`. The walk is the second line, not the first.
 
 JSON comes back in through one place too. `canonical::from_slice` reads the value through its
 type's own `Deserialize`, writes it again, and compares the bytes. So it accepts exactly what the
@@ -57,7 +57,7 @@ stat cache's "began" is a file's modification time: the one the file system gave
 
 The crate boundary does not enforce this, since `std::time` is open to every crate.
 `crates/buildl-core/clippy.toml` bans `Instant`, `SystemTime` and `SystemTimeError`, and
-`cargo make guard-core-purity` runs that ban inside `cargo make dod`. It is lint configuration,
+`buildl test //:guard-core-purity` runs that ban inside `buildl test`. It is lint configuration,
 not a grep and not the compiler, that keeps the rule true.
 
 ### 5. Double-run checks are tests, not doctrine

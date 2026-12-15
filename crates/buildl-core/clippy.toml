@@ -4,13 +4,13 @@
 # book/src/ch11-03-four-crates.md, what buildl-core may depend on: this crate
 # may use `std`, excluding its I/O, process, thread, environment and clock APIs. The crate boundary does not
 # enforce that — `std` is in scope for every crate — so the rule is enumerated
-# here and asserted by `cargo make guard-core-purity`.
+# here and asserted by `buildl test //:guard-core-purity`.
 #
 # A crate-local clippy.toml SHADOWS a workspace-root one rather than merging
 # with it. There is no root clippy.toml today; if one is ever added, this crate
 # will not see it.
 #
-# `cargo make guard-core-purity` rejects, in source, any spelling of an attribute
+# `buildl test //:guard-core-purity` rejects, in source, any spelling of an attribute
 # naming a `disallowed_*` lint or a blanket `clippy::all`/`clippy::style` allow
 # that would silence one, `allow-invalid = true` on a ban entry, and a
 # crate-local `[lints]` override in this crate's Cargo.toml. The documented path

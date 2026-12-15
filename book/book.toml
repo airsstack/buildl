@@ -6,7 +6,7 @@ src = "src"
 
 # Turns ```mermaid blocks into diagrams. mermaid.min.js and mermaid-init.js
 # beside this file are written by `mdbook-mermaid install book`, at the
-# mdbook-mermaid version pinned in Makefile.toml, ci.yml and pages.yml.
+# mdbook-mermaid version pinned in the README's Development table, ci.yml and pages.yml.
 [preprocessor.mermaid]
 command = "mdbook-mermaid"
 

@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
 
       # Pinned to the versions the book is written against; keep in step with
-      # the `book` job in ci.yml and the book tasks in Makefile.toml.
+      # the `book` job in ci.yml and the README's Development table.
       - name: Install mdBook and mdbook-mermaid
         uses: taiki-e/install-action@v2
         with:

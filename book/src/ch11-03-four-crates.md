@@ -102,7 +102,7 @@ The table is the rule. `crates/buildl-core/clippy.toml` spells it out: 129 entri
 The nine counts add up to the 129, so the families cover the whole file. A float is banned
 because a non-finite one is written to JSON as `null`, so a value could reach an action key that
 differs from the value it was computed from ([Determinism Rules](ch11-05-determinism-rules.md),
-rule 2). `cargo make guard-core-purity` checks that every entry still names something real, that
+rule 2). `buildl test //:guard-core-purity` checks that every entry still names something real, that
 no source file switches the lints off, and that the file itself is not switched off.
 
 ## The name `buildl`
@@ -502,10 +502,10 @@ enforce it, since `std::time` is open to every crate, so `crates/buildl-core/cli
 
 | Rule | Enforced by |
 |---|---|
-| the dependency half of 1, rules 4 and 5, and the cross-crate half of 2 | `deny.toml`'s `[bans]` lists, which name the only direct parents a crate may have, plus `cargo make guard-crate-edges`, which compares every member's direct dependencies with `crates/expected-edges.txt`. The compiler alone stops a crate using what its `[dependencies]` leave out, but not a dependency being added or removed |
-| the "no I/O API" half of 1 | `crates/buildl-core/clippy.toml`, the enumerated ban on the filesystem, process, thread, network, environment, standard-stream and clock APIs, checked by `cargo make guard-core-purity` |
-| no phase module of `buildl-core` names another | `crates/expected-module-edges.txt`, the committed list of `buildl-core`'s module-to-module imports, compared by `cargo make guard-module-edges`. Import forms the list cannot read, such as a grouped `crate::{…}`, are refused outright |
-| adapter isolation inside `buildl` | `cargo make guard-adapter-isolation`, which reads every file under `crates/buildl/src` but `lib.rs`, test code included: an adapter module may name `crate::state` and `crate::search_path` and no other module, the two shared modules name none, and only `local_ports`, `workspace` and `cli` name any module they like |
+| the dependency half of 1, rules 4 and 5, and the cross-crate half of 2 | `deny.toml`'s `[bans]` lists, which name the only direct parents a crate may have, plus `buildl test //:guard-crate-edges`, which compares every member's direct dependencies with `crates/expected-edges.txt`. The compiler alone stops a crate using what its `[dependencies]` leave out, but not a dependency being added or removed |
+| the "no I/O API" half of 1 | `crates/buildl-core/clippy.toml`, the enumerated ban on the filesystem, process, thread, network, environment, standard-stream and clock APIs, checked by `buildl test //:guard-core-purity` |
+| no phase module of `buildl-core` names another | `crates/expected-module-edges.txt`, the committed list of `buildl-core`'s module-to-module imports, compared by `buildl test //:guard-module-edges`. Import forms the list cannot read, such as a grouped `crate::{…}`, are refused outright |
+| adapter isolation inside `buildl` | `buildl test //:guard-adapter-isolation`, which reads every file under `crates/buildl/src` but `lib.rs`, test code included: an adapter module may name `crate::state` and `crate::search_path` and no other module, the two shared modules name none, and only `local_ports`, `workspace` and `cli` name any module they like |
 
 ## Publishing
 
