@@ -69,6 +69,14 @@ curl -fsSLO https://raw.githubusercontent.com/airsstack/buildl/main/skills/insta
 sh install.sh --claude
 ```
 
+### Integrate with an AI agent
+
+Paste this into any coding agent working in your project:
+
+```text
+I want to integrate this project with buildl: https://github.com/airsstack/buildl. Explore the repo first to learn how it works, then set up the build here: install buildl if it is missing, write the build.lua and buildl.toml that fit this project, and run buildl check and buildl plan. Show me the plan and ask before widening anything in buildl.toml; if this project already has a build, prove the new one matches it before I switch.
+```
+
 ## Learn more
 
 **[The buildl Book](https://airsstack.github.io/buildl/)** is the full guide.
