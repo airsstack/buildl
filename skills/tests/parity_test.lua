@@ -1,4 +1,4 @@
--- Tests of parity_lib and parity. They run from the staged folder `cargo make skills` builds
+-- Tests of parity_lib and parity. They run from the staged folder `sh skills/check.sh` builds
 -- (this folder's files plus the scripts under skills/*/scripts/), as `airsl test --allow-read . .`.
 local parity = require("parity_lib")
 local entry = require("parity")

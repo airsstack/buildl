@@ -1,7 +1,7 @@
 //! Regenerates the REAPI v2, ByteStream and googleapis error-details Rust code that `buildl`
 //! commits under `crates/buildl/generated/reapi/`.
 //!
-//! Run through `cargo make reapi-codegen`. The protos are read from
+//! Run as `cargo run --locked --manifest-path tools/reapi-codegen/Cargo.toml`. The protos are read from
 //! `crates/buildl/proto/`, compiled with `protox` (no `protoc` needed), and written
 //! out as one file per protobuf package. The server halves of the services are
 //! gated behind the `test-server` feature of `buildl`, so a normal build carries

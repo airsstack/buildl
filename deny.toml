@@ -1,8 +1,8 @@
 #
 # cargo-deny policy for the buildl workspace.
 #
-#   cargo make deny        # all four checks
-#   cargo deny check bans  # one of them
+#   cargo deny check -D unused-wrapper  # all four checks
+#   cargo deny check bans               # one of them
 #
 # Four independent checks: security advisories, license acceptability, dependency
 # bans/duplicates, and source registries. CI runs all four.

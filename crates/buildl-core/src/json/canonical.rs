@@ -17,7 +17,7 @@
 //! # What this module does and does not guarantee
 //!
 //! No float can reach here from a type in this crate: `f32` and `f64` are banned by
-//! `crates/buildl-core/clippy.toml`, asserted by `cargo make guard-core-purity`. That ban, not
+//! `crates/buildl-core/clippy.toml`, asserted by `buildl test //:guard-core-purity`. That ban, not
 //! the walk below, is the real guarantee.
 //!
 //! The walk is the second line, for a float arriving through a dependency's `Serialize`

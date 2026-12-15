@@ -69,14 +69,7 @@ The commit after the `#` is whichever one the repository's default branch is at 
 
 ## From a checkout
 
-If you have cloned the repository, install from there with
-[cargo-make](https://github.com/sagiegurari/cargo-make):
-
-```console
-$ cargo make install
-```
-
-That runs this, which you can also run yourself if you do not use cargo-make:
+If you have cloned the repository, install from there:
 
 ```console
 $ cargo install --path crates/buildl-cli --locked --force

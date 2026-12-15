@@ -116,22 +116,44 @@ byte-identical outputs.
 
 The last layer is buildl building and testing this repository, with a released buildl. The
 repository root is a buildl workspace: `build.lua`, `buildl.toml`, `buildl.lock`, `.buildlignore`
-and `.buildl-version`. `cargo make dod` stays the gate; this layer shows that the release can run
-it.
+and `.buildl-version`. `buildl test` is the gate, locally and in CI. There is no task
+runner beside it; the repository had one (`cargo-make`), and the build file replaced it.
 
 `build.lua` is written by hand, not by `cargo buildl init` or `cargo buildl sync`, and makes four
 calls on the [`rust` plugin](ch08-05-the-rust-plugin.md), pinned at `plugin-rust-v0.2.1`:
 
 | Target | Call | cargo runs |
 |---|---|---|
-| `buildl` | `rust.binary("buildl", …)` on `rust.package("buildl-cli")` | `cargo build --locked --bin buildl --profile dev --target-dir target -p buildl-cli` |
+| `buildl` | `rust.binary("buildl", …)` on `rust.package("buildl-cli")` | `cargo build --locked --bin buildl --profile release --target-dir target -p buildl-cli` |
 | `cargo-buildl` | `rust.binary("cargo-buildl", …)` on `rust.package("buildl-cargo")` | the same, for `cargo-buildl` and `-p buildl-cargo` |
 | `tests` | `rust.test("tests", …)` | `cargo test --locked --profile dev --target-dir target --workspace --all-targets --all-features` |
 | `doctests` | `rust.test("doctests", …)` | `cargo test --locked --profile dev --target-dir target --workspace --all-features --doc` |
 
-`tests` and `doctests` carry the arguments of `cargo make test` and `cargo make test-doc`, so a pass
-means what the gate's two test steps mean. `buildl.toml` holds what `cargo buildl init` writes,
-plus `[execution] timeout = "30m"`, a margin over the default ten minutes: a cold `buildl test`
+The binaries build at `release`: dev keeps the absolute build path in debug info, release
+holds no path, and the [dist archive](#the-dist-archive) packs what is built here. Below the
+four calls the build file declares a `version` discovery target and, on the second pass, the
+archive and its `dist` alias.
+
+`tests` and `doctests` run the workspace suites with `--all-targets` and `--doc`
+respectively, so a pass means what the gate's two test steps mean. Below them the build file
+declares the rest of the gate as test targets:
+
+| Target | Runs |
+|---|---|
+| `fmt-check` | `cargo fmt --all -- --check`, cargo direct |
+| `clippy` | `cargo clippy --workspace --all-targets --all-features -- -D warnings`, cargo direct |
+| `doc` | the same `cargo doc` with `RUSTDOCFLAGS='-D warnings'` inlined in the shell command |
+| `guard-crate-edges`, `guard-module-edges`, `guard-adapter-isolation`, `guard-core-purity` | the four Lua gates under `scripts/gates/`, run with `airsl run` under the confined policy |
+
+`doc` inlines the flag instead of taking it as keyed env: a gate step must fail closed, and
+an unset ambient variable would silently turn it into a report. The two gates that run cargo
+take every input — `cargo tree` and `cargo clippy` refuse a workspace whose member targets
+are missing — while the read-only gates take their trees, their goldens and their gate
+scripts. The cargo gates grant `airsl` what cargo needs and nothing else: `--allow-exec
+cargo` with `HOME` and `PATH`. A golden mismatch prints the first differing line with its
+expected and actual text rather than a unified diff. `buildl.toml` holds what
+`cargo buildl init` writes, plus `cargo` and `airsl` in `proc.run` and
+`[execution] timeout = "30m"`, a margin over the default ten minutes: a cold `buildl test`
 took 238 seconds on an aarch64 macOS machine, and a CI runner has fewer cores.
 
 ### What is an input
@@ -144,23 +166,27 @@ The `rust` plugin takes every file under the workspace as an input of every targ
 !/Cargo.toml
 !/Cargo.lock
 !/rust-toolchain.toml
+!/.buildl-version
 !/crates/
+!/scripts/
 .DS_*
 *.rs.bk
 mutants.out*/
 ```
 
-The first line leaves out everything at the root; the next four bring back the workspace manifest,
-the lock file, the toolchain file and the crates. buildl reads no `.gitignore`, so the last three
+The first line leaves out everything at the root; the next six bring back the workspace manifest,
+the lock file, the toolchain file, the pin, the crates and the gate scripts. buildl reads no `.gitignore`, so the last three
 leave out three kinds of stray file the repository's `.gitignore` also lists: `.DS_*`, `*.rs.bk`
-and `mutants.out*/`. Each cargo target then has 529 inputs, and an edit to `book/`, `examples/`,
+and `mutants.out*/`. Each cargo target then has 534 inputs, and an edit to `book/`, `examples/`,
 `skills/` or any other root folder rebuilds no cargo target. A new file at the root stays out; a new file cargo reads outside `crates/` needs
 a `!/<path>` line. Any other file left under `crates/` is an input, and makes every target dirty on
-that machine.
+that machine. The pin is an input because the `version` discovery reads it, and the four
+gate scripts are inputs because the cargo gates run them, so a pin bump or a gate edit dirties
+the cargo targets; the CI cache key already assumes that.
 
 ### The pin
 
-`.buildl-version` holds one line, the version without a `v`: `0.3.0`. buildl never reads it; people
+`.buildl-version` holds one line, the version without a `v`: `0.3.1`. buildl never reads it; people
 and CI install that release with it:
 
 ```console
@@ -180,26 +206,49 @@ buildl command runs.
 `rust-toolchain.toml` tracks `stable`, so a `rustup update` changes the compiler without changing an
 input. Each call passes `version_probe = true`, which declares a `<name>.version` target running
 `rustc -vV` and puts its output in the key, so a new compiler rebuilds. The cost shows in `plan`:
-right after a full build it reads `4 to run, 2 conditional, 0 clean`, and a build that changes
-nothing ends `4 built, 2 cached`, the four being the probes.
+right after a full build it reads `4 to run, 3 conditional, 2 clean` — the probes re-run, the
+binaries and the archive wait on them, the two discoveries stay cached — and a build that changes
+nothing ends `4 built, 5 cached`, the four being the probes.
 
 The probe runs in the sandbox, without `rust-toolchain.toml`, so it reports rustup's default
 toolchain. On a machine whose default is not `stable`, an update to `stable` changes what cargo
 uses without changing what the probe reports, and a stale result can stay cached. The remedy there
 is to delete `.buildl/`, then run `buildl plugins fetch`.
 
+### The dist archive
+
+The archive is the one target with `deps`: it packs the two binaries' outputs into
+`buildl-<version>-<platform>.tar.gz`, so a rebuild that produces the same bytes leaves it
+clean. Both name parts come from discovery targets: `version` runs `cat` over
+`.buildl-version`, and `rust.platform()` answers `linux` or `macos` from `rustc -vV`. The
+build file reads both back with `discovered` and declares the archive on the second pass
+only, with `dist` as its alias:
+
+```text
+  .buildl-version ──► :version ──┐
+                                 ├──► buildl-<version>-<platform>.tar.gz ──► :dist
+  rustc -vV ──► :rust.platform ──┘          ▲                    ▲
+                              :buildl ─────┘     :cargo-buildl ──┘
+```
+
+The archive is a packaging demo, not a reproducible artifact: tar and gzip headers differ
+between runs, and BSD tar is not GNU tar, so no `verify` step covers it. CI extracts the
+one `out/buildl-*.tar.gz` and runs `--version` from both binaries it holds.
+
 ### The CI job
 
-The `self-build` job, on Linux and macOS, installs the pinned release, builds and tests twice, and
-keeps `.buildl/` in GitHub's Actions cache:
+The `dod` job, on Linux and macOS, installs the pinned release, builds and tests twice, and
+keeps `.buildl/` in GitHub's Actions cache. Its nine tests are the five gate steps plus
+the four guards:
 
 ```mermaid
 flowchart TD
-    install["install the pinned buildl, check its version"] --> restore["restore .buildl/"]
+    install["install the pinned buildl and airsl, check versions"] --> restore["restore .buildl/"]
     restore --> fetch["buildl plugins fetch"]
     fetch --> first["buildl build, buildl test"]
-    first --> second["second pass: 4 built, 2 cached, then tests: 2 passed (2 cached)"]
-    second --> gc["buildl gc"]
+    first --> second["second pass: 4 built, 5 cached, then tests: 9 passed (9 cached)"]
+    second --> dist["extract out/buildl-*.tar.gz, run both --version"]
+    dist --> gc["buildl gc"]
     gc -- "miss, job passed" --> save["save .buildl/ under the key"]
     gc -- "exact hit" --> done["save nothing"]
 ```

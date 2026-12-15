@@ -21,7 +21,7 @@ with `cargo build -p buildl-cargo` beside `buildl`, or named by `CARGO_BUILDL`.
 | [`cpp`](cpp/) | C++ through the same plugin: `c.shared_library` and a binary and a test using it; `c.platform`, `c.shared_name`, `c.soname`, `c.rpath`; the two declaration passes | a C compiler and a C++ compiler (gcc and g++, or clang and clang++), `git` |
 | [`rust-ffi`](rust-ffi/) | C and Rust calling each other through both plugins: `rust.library` builds a static library (`kind = { "staticlib" }`) and a shared one (`kind = { "cdylib" }`, named as cargo names it) that `c.binary` links by label, with `c.rpath` composed to point one folder over; `c.library` builds a C library a `rust.binary` links through its `build.rs`; a C header edit leaves the Rust targets clean | a Rust toolchain, a C compiler, `git` |
 | [`plugins`](plugins/) | two Go programs declared through a plugin kept in the workspace, `buildl.use`; its manifest and the workspace's cap; `plan` and `doctor` naming the plugin | Go 1.22 |
-| [`remote`](remote/) | the Python starter run on a NativeLink server it starts with `docker compose`: `--remote-execute`, a fresh copy fetching the result, `--remote-upload`; left out of `cargo make examples`, run by its own CI job | Python 3, Docker; execution needs Linux x86_64 |
+| [`remote`](remote/) | the Python starter run on a NativeLink server it starts with `docker compose`: `--remote-execute`, a fresh copy fetching the result, `--remote-upload`; left out of `check-all.sh`, run by its own CI job | Python 3, Docker; execution needs Linux x86_64 |
 
 ## Checking an example
 
@@ -49,6 +49,6 @@ the repository root while `prepare.sh` runs, so the script can reach files of th
 `c`, `cpp`, `rust`, `rust-workspace`, `rust-ffi`, `cargo-buildl` and `polyglot` examples use it to put this checkout's plugins (`c`,
 `rust`, or both) in a temporary git repository and run `buildl plugins fetch` against it.
 
-From the repository root, `cargo make examples` builds `buildl` and `cargo-buildl` and checks every example but
+From the repository root, `sh examples/check-all.sh` builds `buildl` and `cargo-buildl` and checks every example but
 `remote`, which needs its server. CI runs it on Linux and macOS, and runs `remote` in a job of
 its own on Linux.
