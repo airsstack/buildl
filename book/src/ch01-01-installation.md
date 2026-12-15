@@ -104,4 +104,4 @@ checksum file:
 $ gh attestation verify buildl-cli-x86_64-unknown-linux-musl.tar.xz --repo airsstack/buildl
 ```
 
-To have an AI agent write and migrate build files for you, see [With an AI Agent](ch01-04-with-an-ai-agent.md).
+To have an AI agent set up the build for you, paste the prompt in [With an AI Agent](ch01-04-with-an-ai-agent.md).

@@ -1,5 +1,11 @@
 # With an AI Agent
 
+Paste this into any coding agent working in your project:
+
+```text
+I want to integrate this project with buildl: https://github.com/airsstack/buildl. Explore the repo first to learn how it works, then set up the build here: install buildl if it is missing, write the build.lua and buildl.toml that fit this project, and run buildl check and buildl plan. Show me the plan and ask before widening anything in buildl.toml; if this project already has a build, prove the new one matches it before I switch.
+```
+
 An AI coding agent can write `build.lua`, run `buildl` and read what it says. To do that well it
 needs to know how `buildl` works: that nothing is allowed unless `buildl.toml` allows it, what each
 exit code means, and which questions are the user's to answer. The repository ships two *skills*
