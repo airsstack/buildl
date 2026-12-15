@@ -57,10 +57,11 @@ end
 
 `buildl build` covers nine targets: two binaries, the archive, two discoveries, and
 all four `<name>.version` probes (plain targets, so `build` runs the tests' probes
-too). A pass that changes nothing ends `4 built, 5 cached`; `buildl test` still ends
-`tests: 2 passed (2 cached)`. `buildl plan` after a full build reads
-`4 to run, 3 conditional, 2 clean`, by the same arithmetic: the four probes re-run, the
-binaries and the archive wait on them, the two discoveries stay cached.
+too). A pass that changes nothing ends `4 built, 3 cached`; `buildl test` ends
+`tests: 9 passed (9 cached)` since the gate chain. `buildl plan` after a full build
+reads `4 to run, 3 conditional, 0 clean`. Correction, from CI's first red run on
+PR #39: cached discoveries are counted in neither line — the first version of this
+section said `5 cached` and `2 clean`.
 
 ## 4. CI and docs
 

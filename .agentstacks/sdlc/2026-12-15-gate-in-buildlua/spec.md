@@ -38,8 +38,11 @@ compile and run what the tests compile and run.
 
 `buildl test` runs nine tests: the two suites plus `fmt-check`, `clippy`, `doc` and
 the four guards. A pass that changes
-nothing ends `tests: 9 passed (9 cached)`; `buildl build` is unchanged at
-`4 built, 5 cached`.
+nothing ends `tests: 9 passed (9 cached)`; `buildl build` ends `4 built, 3 cached`.
+Lesson, learned from CI's first red run on PR #39: cached discoveries are counted in
+neither the build summary nor the plan totals, so the two discoveries stay silent in
+both lines (a scratch probe reproduces it: cold `5 built`, second `2 built, 3 cached`,
+plan `1 to run, 2 conditional, 0 clean`).
 
 ## 3. CI: `dod` runs buildl, `self-build` goes away
 

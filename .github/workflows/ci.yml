@@ -131,7 +131,7 @@ jobs:
               exit 1
             fi
           }
-          expect '4 built, 5 cached' buildl build
+          expect '4 built, 3 cached' buildl build
           expect 'tests: 9 passed (9 cached)' buildl test
 
       # The dist archive packs the two release binaries; extract it and run both.

@@ -206,9 +206,10 @@ buildl command runs.
 `rust-toolchain.toml` tracks `stable`, so a `rustup update` changes the compiler without changing an
 input. Each call passes `version_probe = true`, which declares a `<name>.version` target running
 `rustc -vV` and puts its output in the key, so a new compiler rebuilds. The cost shows in `plan`:
-right after a full build it reads `4 to run, 3 conditional, 2 clean` — the probes re-run, the
-binaries and the archive wait on them, the two discoveries stay cached — and a build that changes
-nothing ends `4 built, 5 cached`, the four being the probes.
+right after a full build it reads `4 to run, 3 conditional, 0 clean` — the probes re-run
+and the binaries and the archive wait on them — and a build that changes nothing ends
+`4 built, 3 cached`, the four being the probes. The two discoveries are cached either way
+but counted in neither line.
 
 The probe runs in the sandbox, without `rust-toolchain.toml`, so it reports rustup's default
 toolchain. On a machine whose default is not `stable`, an update to `stable` changes what cargo
@@ -246,7 +247,7 @@ flowchart TD
     install["install the pinned buildl and airsl, check versions"] --> restore["restore .buildl/"]
     restore --> fetch["buildl plugins fetch"]
     fetch --> first["buildl build, buildl test"]
-    first --> second["second pass: 4 built, 5 cached, then tests: 9 passed (9 cached)"]
+    first --> second["second pass: 4 built, 3 cached, then tests: 9 passed (9 cached)"]
     second --> dist["extract out/buildl-*.tar.gz, run both --version"]
     dist --> gc["buildl gc"]
     gc -- "miss, job passed" --> save["save .buildl/ under the key"]
