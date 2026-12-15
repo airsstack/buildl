@@ -23,6 +23,11 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The Definition of Done runs through the pinned buildl: the version
+  # `.buildl-version` names builds and tests this repository from the root
+  # build.lua (fmt-check, clippy and its guards, doc, tests, doctests — each with
+  # warnings as errors). A second run is served from the store, which
+  # `actions/cache` keeps between runs.
   dod:
     name: Definition of Done
     # The matrix mirrors airsl's: `airsl` compiles vendored Lua 5.4 from C, and
@@ -35,7 +40,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
 
@@ -51,47 +59,8 @@ jobs:
           cargo clippy --version
           cargo fmt --version
 
-      - name: Cache cargo registry and target dir
-        uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: gate-${{ matrix.os }}
-
-      - name: Install cargo-make
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make
-
-      # One command, the same one a developer runs locally: fmt-check, clippy,
-      # rustdoc, tests, doctests — each with warnings as errors.
-      - name: cargo make dod
-        run: cargo make dod
-
-  # buildl builds and tests this repository with a released buildl: the version
-  # `.buildl-version` names is the pin. The job proves the root build.lua,
-  # buildl.toml and .buildlignore work on that release, and that a second run is
-  # served from the store, which `actions/cache` keeps between runs.
-  self-build:
-    name: buildl builds buildl
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install the latest stable Rust toolchain
-        run: |
-          rustup toolchain install
-          rustup show
-          cargo --version
-
-      # An empty pin (or `latest`) installs the latest release, and `v0.3.0`
-      # installs 0.3.0, so the step fails unless the binary reports the pin.
+      # An empty pin (or `latest`) installs the latest release, and `v0.3.1`
+      # installs 0.3.1, so the step fails unless the binary reports the pin.
       - name: Install buildl
         id: pin
         run: |
@@ -105,6 +74,10 @@ jobs:
           fi
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "version=$pin" >> "$GITHUB_OUTPUT"
+
+      # The Lua gates (buildl test //:guard-*) run under `airsl run`.
+      - name: Install airsl
+        run: cargo install --locked airsl-cli
 
       # The compiler is part of the cache key: a new stable makes a new cache.
       - name: Toolchain key
@@ -158,8 +131,23 @@ jobs:
               exit 1
             fi
           }
-          expect '4 built, 2 cached' buildl build
-          expect 'tests: 2 passed (2 cached)' buildl test
+          expect '4 built, 5 cached' buildl build
+          expect 'tests: 9 passed (9 cached)' buildl test
+
+      # The dist archive packs the two release binaries; extract it and run both.
+      - name: Dist archive holds working binaries
+        run: |
+          archives=(out/buildl-*.tar.gz)
+          if [ "${#archives[@]}" -ne 1 ]; then
+            echo "::error::expected one dist archive, found ${#archives[@]}"
+            ls out/
+            exit 1
+          fi
+          T="$(mktemp -d)"
+          trap 'rm -rf "$T"' EXIT
+          tar -xzf "${archives[0]}" -C "$T"
+          "$T/buildl" --version
+          "$T/cargo-buildl" --version
 
       - name: buildl gc
         run: buildl gc
@@ -189,11 +177,6 @@ jobs:
         with:
           shared-key: examples-${{ matrix.os }}
 
-      - name: Install cargo-make
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make
-
       - uses: actions/setup-go@v5
         with:
           go-version-file: examples/go/go.mod
@@ -203,8 +186,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: cargo make examples
-        run: cargo make examples
+      - name: Check every example but remote
+        run: sh examples/check-all.sh
 
   skills:
     name: Skills
@@ -227,11 +210,6 @@ jobs:
         with:
           shared-key: skills
 
-      - name: Install cargo-make
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -247,11 +225,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
-      - name: cargo make skills
-        run: cargo make skills
+      - name: Check the skills
+        run: sh skills/check.sh
 
-      - name: cargo make plugins
-        run: cargo make plugins
+      - name: Check the plugins' Lua tests
+        run: sh plugins/check.sh
 
   deny:
     name: Supply chain
@@ -276,9 +254,9 @@ jobs:
           tool: cargo-deny
 
       # Advisories, licences, duplicate versions and source registries. Policy
-      # and every suppression live in deny.toml. `-D unused-wrapper` must match
-      # Makefile.toml's `deny` task — CI invokes the binary directly rather than
-      # through cargo-make, so the promotion has to be written in both places.
+      # and every suppression live in deny.toml. `-D unused-wrapper` promotes
+      # cargo-deny's own warning to an error: a wrapper declared for a crate that
+      # is not in the graph is a ban list describing a graph that no longer exists.
       - name: cargo deny check
         run: cargo deny check -D unused-wrapper
 
@@ -292,7 +270,7 @@ jobs:
       - uses: actions/checkout@v5
 
       # Pinned to the versions the book is written against; keep in step with
-      # pages.yml and the book tasks in Makefile.toml. mdbook-mermaid 0.16.2 is
+      # pages.yml and the README's Development table. mdbook-mermaid 0.16.2 is
       # the last release for mdBook 0.4.
       - name: Install mdBook and mdbook-mermaid
         uses: taiki-e/install-action@v2
@@ -310,7 +288,7 @@ jobs:
     # crates, and nothing else in CI compiles on it — the `dod` matrix runs on
     # stable. This job is the only thing that makes the declared floor true.
     #
-    # Deliberately CI-only, with no cargo-make task: running it locally means
+    # Deliberately CI-only, with no local script: running it locally means
     # installing a second toolchain, which no contributor should be required to
     # do. Anyone who does have it can run the last step's command directly.
     steps:
@@ -358,13 +336,8 @@ jobs:
             .
             tools/reapi-codegen
 
-      - name: Install cargo-make
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-make
-
       - name: Regenerate the REAPI code
-        run: cargo make reapi-codegen
+        run: cargo run --locked --manifest-path tools/reapi-codegen/Cargo.toml
 
       - name: The committed code matches the generator
         run: git diff --exit-code crates/buildl/generated
